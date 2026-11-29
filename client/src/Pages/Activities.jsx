@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import img16 from '../../public/Gallery/img16.jpg';
 import img1 from '../../public/Gallery/img1.jpg';
@@ -20,6 +20,9 @@ import img18 from '../../public/Gallery/img18.jpg';
 import img19 from '../../public/Gallery/img19.jpg';
 import vid1 from '../../public/Gallery/vid1.mp4';
 
+const API = window.location.hostname === "localhost"
+  ? "http://localhost:5000"
+  : "https://anterrastriya-kisian-union-8cdn.onrender.com";
 
 const initialEvents = [
   { id: 1, titleHi: "अंतर्राष्ट्रीय किसान सम्मेलन 2026", titleEn: "International Farmers Conference 2026", date: "2026-07-15", locationHi: "मेरठ, उत्तर प्रदेश", locationEn: "Meerut, Uttar Pradesh", type: "Meeting", descHi: "वार्षिक अंतर्राष्ट्रीय किसान सम्मेलन जिसमें देश-विदेश के किसान प्रतिनिधि भाग लेंगे।", descEn: "Annual international farmers conference with delegates from across the country and abroad." },
@@ -50,7 +53,6 @@ const initialPhotos = [
   { id: 19, url: img19, caption: "संस्थापक सदस्य | Founding Members" },
 ]
 
-// Updated with real farmer/agriculture related video IDs
 const initialVideos = [
   { id: 1, title: "किसान आंदोलन: आवाज़ और संघर्ष | Farmers Movement: Voices & Struggles", url: vid1 },
   { id: 2, title: "जैविक खेती की आधुनिक तकनीकें | Modern Organic Farming Techniques", url: "https://www.youtube.com/embed/LHx7bWE2gNI" },
@@ -69,11 +71,29 @@ const Activities = () => {
   const [events, setEvents] = useState(initialEvents)
   const [photos, setPhotos] = useState(initialPhotos)
   const [videos, setVideos] = useState(initialVideos)
-  const [showForm, setShowForm] = useState(false)
   const [lightbox, setLightbox] = useState(null)
-  const [newEvent, setNewEvent] = useState({ titleHi: '', titleEn: '', date: '', locationHi: '', locationEn: '', type: 'Rally', descHi: '', descEn: '' })
   const [newVideo, setNewVideo] = useState({ title: '', url: '' })
   const [photoCaption, setPhotoCaption] = useState('')
+
+  // FETCH EVENTS FROM BACKEND (SAME AS LEADERS)
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await fetch(`${API}/api/events`);
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) return;
+
+        const data = await response.json();
+        if (response.ok && Array.isArray(data) && data.length > 0) {
+          setEvents(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch events:", error);
+      }
+    };
+
+    fetchEvents();
+  }, []);
 
   if (!t || !t.activities) return <div className="py-24 text-center text-lg">Loading...</div>
   const a = t.activities
@@ -81,14 +101,6 @@ const Activities = () => {
   const today = new Date().toISOString().split('T')[0]
   const upcomingEvents = events.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
   const pastEvents = events.filter(e => e.date < today).sort((a, b) => b.date.localeCompare(a.date))
-
-  const handleAddEvent = (e) => {
-    e.preventDefault()
-    if (!newEvent.titleHi && !newEvent.titleEn) return
-    setEvents(prev => [{ ...newEvent, id: Date.now() }, ...prev])
-    setNewEvent({ titleHi: '', titleEn: '', date: '', locationHi: '', locationEn: '', type: 'Rally', descHi: '', descEn: '' })
-    setShowForm(false)
-  }
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0]
@@ -125,13 +137,15 @@ const Activities = () => {
             </span>
           </div>
           <h3 className="text-lg font-black text-base-content group-hover:text-green-700 dark:group-hover:text-green-400 transition-colors leading-tight mb-2">
-            {lang === 'hi' ? event.titleHi : event.titleEn}
+            {lang === 'hi' && event.titleHi ? event.titleHi : event.titleEn}
           </h3>
           <p className="text-xs font-bold text-amber-600 dark:text-amber-400 mb-3 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-            {lang === 'hi' ? event.locationHi : event.locationEn}
+            {lang === 'hi' && event.locationHi ? event.locationHi : event.locationEn}
           </p>
-          <p className="text-sm opacity-70 leading-relaxed">{lang === 'hi' ? event.descHi : event.descEn}</p>
+          <p className="text-sm opacity-70 leading-relaxed">
+            {lang === 'hi' && event.descHi ? event.descHi : event.descEn}
+          </p>
         </div>
       </div>
     )
@@ -180,63 +194,9 @@ const Activities = () => {
         {tabBtn('videos', a.tabVideos)}
       </div>
 
-      {/* EVENTS TAB */}
+      {/* EVENTS TAB (READ-ONLY FOR PUBLIC, MANAGED IN ADMIN DASHBOARD) */}
       {activeTab === 'events' && (
         <div className="space-y-10">
-          <div className="flex justify-end">
-            <button onClick={() => setShowForm(!showForm)} className="btn btn-sm bg-green-800 hover:bg-green-700 text-white border-none font-bold rounded-full shadow-lg shadow-green-800/20 hover:scale-105 active:scale-95 transition-transform duration-300 flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>
-              {a.formTitle}
-            </button>
-          </div>
-
-          {showForm && (
-            <form onSubmit={handleAddEvent} className="bg-white/70 dark:bg-base-900/70 backdrop-blur-sm border border-white/40 dark:border-white/10 rounded-[2rem] p-6 sm:p-8 space-y-6 shadow-2xl">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelTitle} (Hindi)</span></label>
-                  <input type="text" value={newEvent.titleHi} onChange={e => setNewEvent(p => ({...p, titleHi: e.target.value}))} className="input input-bordered input-sm bg-base-100/80 dark:bg-base-900/80 font-medium focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" />
-                </div>
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelTitle} (English) *</span></label>
-                  <input type="text" value={newEvent.titleEn} onChange={e => setNewEvent(p => ({...p, titleEn: e.target.value}))} className="input input-bordered input-sm bg-base-100/80 dark:bg-base-900/80 font-medium focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" required />
-                </div>
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelDate} *</span></label>
-                  <input type="date" value={newEvent.date} onChange={e => setNewEvent(p => ({...p, date: e.target.value}))} className="input input-bordered input-sm bg-base-100/80 dark:bg-base-900/80 font-medium focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" required />
-                </div>
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelType}</span></label>
-                  <select value={newEvent.type} onChange={e => setNewEvent(p => ({...p, type: e.target.value}))} className="select select-bordered select-sm bg-base-100/80 dark:bg-base-900/80 font-bold focus:border-green-800 transition-all">
-                    <option value="Rally">{a.typeRally}</option>
-                    <option value="Meeting">{a.typeMeeting}</option>
-                    <option value="Workshop">{a.typeWorkshop}</option>
-                  </select>
-                </div>
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelLocation} (Hindi)</span></label>
-                  <input type="text" value={newEvent.locationHi} onChange={e => setNewEvent(p => ({...p, locationHi: e.target.value}))} className="input input-bordered input-sm bg-base-100/80 dark:bg-base-900/80 font-medium focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" />
-                </div>
-                <div className="form-control">
-                  <label className="label text-xs font-bold"><span className="label-text">{a.labelLocation} (English) *</span></label>
-                  <input type="text" value={newEvent.locationEn} onChange={e => setNewEvent(p => ({...p, locationEn: e.target.value}))} className="input input-bordered input-sm bg-base-100/80 dark:bg-base-900/80 font-medium focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" required />
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-bold"><span className="label-text">{a.labelDesc} (Hindi)</span></label>
-                <textarea value={newEvent.descHi} onChange={e => setNewEvent(p => ({...p, descHi: e.target.value}))} className="textarea textarea-bordered textarea-sm bg-base-100/80 dark:bg-base-900/80 font-medium h-20 focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" />
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-bold"><span className="label-text">{a.labelDesc} (English) *</span></label>
-                <textarea value={newEvent.descEn} onChange={e => setNewEvent(p => ({...p, descEn: e.target.value}))} className="textarea textarea-bordered textarea-sm bg-base-100/80 dark:bg-base-900/80 font-medium h-20 focus:border-green-800 focus:ring-1 focus:ring-green-800/20 transition-all" required />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button type="submit" className="btn btn-sm bg-green-800 hover:bg-green-700 text-white border-none font-bold flex-1 rounded-full shadow-lg shadow-green-800/20">{a.btnAdd}</button>
-                <button type="button" onClick={() => setShowForm(false)} className="btn btn-sm btn-ghost flex-1 rounded-full">Cancel</button>
-              </div>
-            </form>
-          )}
-
           {upcomingEvents.length > 0 && (
             <div className="space-y-6">
               <h3 className="text-xl font-black text-green-700 dark:text-green-400 flex items-center gap-2">
@@ -244,7 +204,7 @@ const Activities = () => {
                 {a.upcoming}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {upcomingEvents.map(ev => <EventCard key={ev.id} event={ev} />)}
+                {upcomingEvents.map(ev => <EventCard key={ev._id || ev.id} event={ev} />)}
               </div>
             </div>
           )}
@@ -256,7 +216,7 @@ const Activities = () => {
                 {a.past}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {pastEvents.map(ev => <EventCard key={ev.id} event={ev} />)}
+                {pastEvents.map(ev => <EventCard key={ev._id || ev.id} event={ev} />)}
               </div>
             </div>
           )}
@@ -312,11 +272,9 @@ const Activities = () => {
         </div>
       )}
 
-      {/* VIDEOS TAB - Upgraded & Modernized */}
+      {/* VIDEOS TAB */}
       {activeTab === 'videos' && (
         <div className="space-y-8">
-          
-          {/* Modern Add Video Form */}
           <div className="bg-white/60 dark:bg-base-900/60 backdrop-blur-xl p-6 rounded-[2rem] border border-white/40 dark:border-white/10 shadow-lg space-y-4">
             <div className="flex items-center gap-2 text-green-800 dark:text-green-400 text-xs font-extrabold uppercase tracking-widest">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>
@@ -344,12 +302,9 @@ const Activities = () => {
               <p className="text-lg font-bold text-base-content/60">{a.noVideos}</p>
             </div>
           ) : (
-            /* Premium Magazine Video Grid */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {videos.map((video, index) => (
                 <div key={video.id} className={`group bg-white/70 dark:bg-base-900/70 backdrop-blur-sm border border-white/40 dark:border-white/10 rounded-[2rem] overflow-hidden shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 ${index === 0 ? 'md:col-span-2' : ''}`}>
-                  
-                  {/* Video Container with Cinematic Overlay */}
                   <div className="relative overflow-hidden bg-base-200">
                     <iframe 
                       src={video.url} 
@@ -359,17 +314,13 @@ const Activities = () => {
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                       allowFullScreen
                     />
-                    {/* Subtle gradient at the bottom of the video for clean text attachment */}
                     <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 to-transparent pointer-events-none"></div>
-                    
-                    {/* Floating "Play/Record" Badge */}
                     <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/40 backdrop-blur-md border border-white/10 rounded-full px-3 py-1.5 pointer-events-none">
                       <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
                       <span className="text-[10px] font-bold text-white uppercase tracking-wider">Featured Video</span>
                     </div>
                   </div>
 
-                  {/* Content Section */}
                   <div className="p-6 bg-gradient-to-b from-transparent to-base-100/20 dark:to-base-900/20">
                     <h4 className="font-black text-base-content text-base leading-snug group-hover:text-green-700 dark:group-hover:text-green-400 transition-colors">
                       {video.title}
@@ -388,7 +339,7 @@ const Activities = () => {
         </div>
       )}
 
-      {/* Lightbox - Modernized */}
+      {/* Lightbox */}
       {lightbox && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300" onClick={() => setLightbox(null)}>
           <div className="relative max-w-4xl w-full" onClick={e => e.stopPropagation()}>

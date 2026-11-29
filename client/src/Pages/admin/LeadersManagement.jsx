@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useAuth } from "../AuthCont";
 
@@ -36,6 +35,7 @@ const LeadersManagement = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const {token} = useAuth()
+  const [avatarFile, setAvatarFile] = useState(null);
   // GET ALL MEMBERS
  const fetchMembers = async () => {
   try {
@@ -76,6 +76,18 @@ const LeadersManagement = () => {
     }));
   };
 
+  // HANDLE IMAGE UPLOAD
+  const handleImageChange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  setAvatarFile(file);
+  setForm((prev) => ({
+    ...prev,
+    avatar: URL.createObjectURL(file), 
+  }));
+};
+
   // ADD RESPONSIBILITY
   const addResponsibility = () => {
     if (!responsibilityInput.trim()) return;
@@ -101,47 +113,60 @@ const LeadersManagement = () => {
   };
 
   // ADD / UPDATE MEMBER
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    try {
-      setLoading(true);
-      setMessage("");
+  try {
+    setLoading(true);
+    setMessage("");
 
-      const url = editingId
-        ? `${API}/api/leaders/${editingId}`
-        : `${API}/api/leaders`;
+    const formData = new FormData();
+    formData.append("name", form.name);
+    formData.append("tier", form.tier);
+    formData.append("region", form.region);
+    formData.append("designation", form.designation);
+    formData.append("email", form.email);
+    formData.append("phone", form.phone);
+    formData.append("joinedDate", form.joinedDate);
+    formData.append("responsibilities", JSON.stringify(form.responsibilities));
 
-      const response = await fetch(url, {
-        method: editingId ? "PUT" : "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: token,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Operation failed");
-      }
-
-      setMessage(data.message);
-
-      setForm(initialForm);
-      setEditingId(null);
-      setShowForm(false);
-      setResponsibilityInput("");
-
-      await fetchMembers();
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
+    if (avatarFile) {
+      formData.append("avatar", avatarFile); // Must match your multer upload.single("avatar") field name
     }
-  };
+
+    const url = editingId
+      ? `${API}/api/leaders/${editingId}`
+      : `${API}/api/leaders`;
+
+    const response = await fetch(url, {
+      method: editingId ? "PUT" : "POST",
+      credentials: "include",
+      headers: {
+        Authorization: token,
+      },
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Operation failed");
+    }
+
+    setMessage(data.message || "Saved successfully");
+    setForm(initialForm);
+    setAvatarFile(null);
+    setEditingId(null);
+    setShowForm(false);
+    setResponsibilityInput("");
+
+    await fetchMembers();
+  } catch (error) {
+    setMessage(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   // EDIT MEMBER
   const handleEdit = (member) => {
@@ -352,11 +377,11 @@ const LeadersManagement = () => {
               />
 
               <input
+                type="file"
                 name="avatar"
-                value={form.avatar}
-                onChange={handleChange}
-                placeholder="Image URL / Path"
-                className="input input-bordered w-full"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="file-input file-input-bordered w-full"
               />
 
             </div>

@@ -10,6 +10,7 @@ const navItems = [
   { to: '/dashboard/membership', label: 'Membership' },
   { to: '/dashboard/payments', label: 'Payments' },
    { to: '/dashboard/leaders', label: 'Leaders Management' },
+   { to: '/dashboard/events', label: 'Events' },
 ]
 
 const AdminLayout = () => {
