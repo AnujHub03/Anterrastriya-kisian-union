@@ -4,7 +4,7 @@ import {
   createEvent,
   updateEvent,
   deleteEvent,
-} from "../controllers/eventController.js";
+} from "../controllers/Eventcontroller.js";
 
 
 const router = express.Router();
