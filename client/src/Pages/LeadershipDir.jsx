@@ -313,7 +313,10 @@ useEffect(() => {
       }
 
       // Your backend returns an array directly
-      setLeaders(Array.isArray(data) ? data : data.members || []);
+      setLeaders(
+  (Array.isArray(data) ? data : data.members || [])
+    .sort((a, b) => a.id - b.id)
+);
 
     } catch (error) {
       console.error("Error fetching leaders:", error);
