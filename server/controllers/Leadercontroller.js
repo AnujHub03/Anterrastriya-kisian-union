@@ -1,6 +1,7 @@
 
 import Leader from "../models/Leader.js";
 import cloudinary from "../config/cloudinary.js";
+import Counter from "../models/Counter.js";
 
 // GET ALL LEADERS
 export const getLeaders = async (req, res) => {
@@ -60,8 +61,14 @@ export const createLeader = async (req, res) => {
         responsibilities = [responsibilities];
       }
     }
+    const counter = await Counter.findByIdAndUpdate(
+  "leaderId",
+  { $inc: { sequence_value: 1 } },
+  { new: true, upsert: true }
+);
 
     const leader = await Leader.create({
+      id: counter.sequence_value,
       name,
       tier,
       region,
@@ -73,6 +80,8 @@ export const createLeader = async (req, res) => {
       avatar: req.file?.path || "",
       publicId: req.file?.filename || "",
     });
+
+    
 
     res.status(201).json(leader);
 

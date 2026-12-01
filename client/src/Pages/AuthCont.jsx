@@ -12,7 +12,7 @@ export const AuthProvider = ({ children }) => {
   const [auth, setAuth] = useState(null)
   const [error, setError] = useState(null)
 
-  console.log('context auth',auth)
+  
 
    useEffect(() => {
 
