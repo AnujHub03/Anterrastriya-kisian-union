@@ -33,6 +33,7 @@ export const getLeaderById = async (req, res) => {
 export const createLeader = async (req, res) => {
   try {
     const {
+      id,
       name,
       tier,
       region,
@@ -61,14 +62,9 @@ export const createLeader = async (req, res) => {
         responsibilities = [responsibilities];
       }
     }
-    const counter = await Counter.findByIdAndUpdate(
-  "leaderId",
-  { $inc: { sequence_value: 1 } },
-  { new: true, upsert: true }
-);
 
     const leader = await Leader.create({
-      id: counter.sequence_value,
+      id,
       name,
       tier,
       region,
